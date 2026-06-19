@@ -1,4 +1,4 @@
-import mutableProxyFactory from '../index';
+import mutableProxyFactory from '../index.js';
 
 // The factory returns an object with the functions to control the proxy
 const {

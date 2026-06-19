@@ -1,13 +1,21 @@
 # MutableProxy
 
-[![Travis-Ci](https://travis-ci.org/Griffingj/mutable-proxy.svg?branch=master)](https://travis-ci.org/Griffingj/mutable-proxy.svg?branch=master)
-[![Code Climate](https://codeclimate.com/github/Griffingj/mutable-proxy/badges/gpa.svg)](https://codeclimate.com/github/Griffingj/mutable-proxy)
-[![Test Coverage](https://codeclimate.com/github/Griffingj/mutable-proxy/badges/coverage.svg)](https://codeclimate.com/github/Griffingj/mutable-proxy/coverage)
+A utility for creating JavaScript Proxies with a dynamically mutable target and handler.
+
+In standard JavaScript, a `Proxy` is immutable—its target and handler are locked upon instantiation. If you distribute a proxy reference across your application but later need to swap out the underlying object or redirect its intercepts, you cannot do so without updating all distributed references.
+
+`MutableProxy` solves this by providing a stable, persistent proxy reference that allows you to dynamically swap the underlying target or handler at runtime. This is particularly useful for:
+- **Dependency Injection (DI) & Lazy Initialization**: Resolving circular dependency graphs in DI containers (by providing a proxy placeholder that is later updated once dependencies are resolved), or exposing a service proxy before an external resource (like a database client) is fully initialized.
+- **Hot Module Replacement (HMR)**: Live-swapping module or component implementations during development without losing state or reference tracking.
+- **Testing & Mocking**: Modifying mock targets or handlers dynamically throughout different stages of a test suite.
+
 ## Basic Usage
 
 The factory returns a controller object with functions to affect the mutable state of the proxy
 
 ```javascript
+import mutableProxyFactory from 'mutable-proxy';
+
 const {
   setTarget,
   setHandler,
@@ -55,3 +63,12 @@ setTarget(new Person('John'));
 console.log(proxy.speak()); // => 'hi, my name is John'
 console.log(Object.getPrototypeOf(proxy)); // => 'Person {}'
 ```
+
+## Limitations & Object Invariants
+
+Because the underlying JavaScript engine validates proxy trap results against the **original target** passed during creation (rather than the dynamically swapped target), certain JavaScript constraints (invariants) apply:
+
+- **Frozen/Sealed Targets**: If the original target has frozen or read-only properties, you cannot return different values for them when swapping targets. Doing so will cause the engine to throw a `TypeError`.
+- **Non-Extensible Targets**: If the original target is non-extensible (e.g. via `Object.preventExtensions()`), the prototype of any swapped target must match the original target's prototype. Otherwise, calling `Object.getPrototypeOf(proxy)` will throw a `TypeError`.
+
+To avoid these issues, use standard, extensible, and non-frozen objects or functions as your proxy targets.
